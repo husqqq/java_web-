@@ -4,13 +4,21 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 root = Path(__file__).resolve().parents[1]
 java = root / "src/main/java/edu/course"
-layers = {"view": root / "src/main/webapp", **{name: java / name for name in ("controller", "service", "dao")}}
+layers = {
+    "view": [root / "src/main/webapp"],
+    "controller": [java / "controller"],
+    "service": [java / "service", java / "model"],
+    "dao": [java / "dao"],
+}
 
-for name, directory in layers.items():
-    sources = {p.relative_to(directory.parent).as_posix(): p for p in sorted(directory.rglob("*"))
-               if p.is_file() and not any(part.startswith(".") for part in p.relative_to(directory).parts)}
-    if not sources:
-        raise RuntimeError(f"{directory} 缺少源码")
+for name, directories in layers.items():
+    sources = {}
+    for directory in directories:
+        entries = {p.relative_to(directory.parent).as_posix(): p for p in sorted(directory.rglob("*"))
+                   if p.is_file() and not any(part.startswith(".") for part in p.relative_to(directory).parts)}
+        if not entries:
+            raise RuntimeError(f"{directory} 缺少源码")
+        sources.update(entries)
     archive = root / f"{name}.zip"
     with ZipFile(archive, "w", ZIP_DEFLATED) as bundle:
         for entry, path in sources.items():

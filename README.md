@@ -65,4 +65,4 @@
 
 ## 四个独立源码包
 
-运行 `python3 scripts/package-layers.py` 可从当前源码重新生成根目录的 [view.zip](view.zip)、[controller.zip](controller.zip)、[service.zip](service.zip) 和 [dao.zip](dao.zip)。脚本逐文件核对压缩内容。四包顶层目录依次为 `webapp/`、`controller/`、`service/` 和 `dao/`。
+运行 `python3 scripts/package-layers.py` 可从当前源码重新生成根目录的 [view.zip](view.zip)、[controller.zip](controller.zip)、[service.zip](service.zip) 和 [dao.zip](dao.zip)。脚本逐文件核对压缩内容。`service.zip` 同时包含 `service/` 和 `model/`，解压到 `src/main/java/edu/course/` 即可还原两个 Java 包。其余三个压缩包的顶层目录分别是 `webapp/`、`controller/` 和 `dao/`。
