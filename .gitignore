@@ -1,0 +1,19 @@
+.DS_Store
+**/.DS_Store
+node_modules/
+target/
+dist/
+.idea/
+.vscode/
+*.iml
+
+# Standalone Tomcat runtime and build staging
+.tomcat-runtime/
+**/target-build.*/
+**/.vite/
+__pycache__/
+
+.previous-project/
+.lab-local/
+.env
+.env.*
