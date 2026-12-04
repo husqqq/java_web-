@@ -1,20 +1,25 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>选课系统 · 登录</title>
-<link rel="stylesheet" href="./css/login.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>学生登录 · 高校选课系统</title>
+  <link rel="stylesheet" href="./css/app.css">
+  <script src="./js/login.js" defer></script>
 </head>
 <body>
-<header><div class="logo">选</div><strong>选课系统</strong><span>校园教学服务平台</span></header>
-<main class="layout">
-<section class="intro"><div class="eyebrow">CAMPUS · COURSE SELECTION</div><h1>你的新学期，<br>从<em>选择</em>开始。</h1><p>发现感兴趣的课程，安排每周学习计划。<br>课程查询、在线选退课与个人课表，一站完成。</p>
-<div class="preview" aria-hidden="true"><div class="preview-head"><strong>我的一周</strong><span class="pill">新学期 · 新计划</span></div><div class="days"><div>周一<div class="slot">数据结构</div></div><div>周二<div class="slot blank">空</div></div><div>周三<div class="slot green">计算机网络</div></div><div>周四<div class="slot blank">空</div></div><div>周五<div class="slot">软件工程</div></div></div></div>
-</section>
-<section class="panel"><h2>欢迎回来</h2><div class="muted">使用学号或校园账号登录。访客可验证图片后进入课程广场。</div>
-<!-- 静态页面：JS 收集表单，POST 交给 Servlet，页面本身不生成服务端 HTML。 -->
-<form id="loginForm" method="post" action="./api/login" autocomplete="off"><label for="username">学号或用户名</label><input id="username" name="studentId" autocomplete="off" placeholder="请输入用户名" maxlength="32"><label for="password">密码</label><input id="password" name="password" type="password" autocomplete="off" placeholder="请输入密码" maxlength="64"><div class="captcha"><div class="captcha-head"><strong id="captchaQuestion"></strong><button class="refresh" id="refreshCaptcha" type="button">换一张</button></div><img class="captcha-image" id="captchaImage" alt="登录验证码图片"><input id="captchaId" name="captchaId" type="hidden"><div class="captcha-options" role="radiogroup" aria-label="验证码答案"></div></div><button class="submit" type="submit" disabled>登录系统 →</button><button type="submit" id="guestLogin" class="refresh">访客进入</button><p class="error" role="alert" id="error"></p></form>
-</section>
-</main><footer><span class="status"></span>Tomcat 10.1 · Java Web 课程作业</footer>
-<script src="./js/login.js" defer></script>
-</body></html>
+  <header><div class="brand">高校选课系统</div></header>
+  <main class="login">
+    <h1>学生登录</h1>
+    <p class="intro">使用学号登录，查看当前有余位的课程。</p>
+    <form action="./api/login" method="post" autocomplete="off">
+      <label for="studentId">学号</label>
+      <input id="studentId" name="studentId" type="text" required>
+      <label for="password">密码</label>
+      <input id="password" name="password" type="password" required>
+      <button type="submit">登录</button>
+    </form>
+    <p id="status" role="status" aria-live="polite"></p>
+  </main>
+</body>
+</html>

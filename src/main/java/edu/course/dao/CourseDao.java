@@ -3,6 +3,7 @@ package edu.course.dao;
 import edu.course.model.Course;
 import edu.course.model.StudentAccount;
 import java.sql.Connection;
+import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -10,12 +11,27 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class CourseDao {
+    private Connection connect() throws SQLException {
+        String url = System.getenv("COURSE_DB_URL");
+        if (url == null || url.isBlank()) {
+            throw new IllegalStateException("缺少数据库连接配置");
+        }
+        // Tomcat 的 DriverManager 可能先于 Web 应用初始化，显式载入 WAR 中的驱动。
+        try {
+            Class.forName("org.postgresql.Driver");
+        } catch (ClassNotFoundException e) {
+            throw new IllegalStateException("缺少 PostgreSQL JDBC 驱动");
+        }
+        return DriverManager.getConnection(url, System.getenv("COURSE_DB_USER"),
+                System.getenv("COURSE_DB_PASSWORD"));
+    }
+
     public StudentAccount findStudentById(String studentId) {
         if (studentId == null || studentId.isEmpty()) {
             return null;
         }
-        String sql = "SELECT username AS student_id,name AS student_name,password_hash AS password FROM xuanke_servlet.users WHERE username COLLATE \"C\" = ?";
-        try (Connection connection = Database.open();
+        String sql = "SELECT student_id, student_name, password FROM course_lab.students WHERE student_id = ?";
+        try (Connection connection = connect();
              PreparedStatement query = connection.prepareStatement(sql)) {
             query.setString(1, studentId);
             try (ResultSet rows = query.executeQuery()) {
@@ -23,37 +39,19 @@ public class CourseDao {
                     return null;
                 }
                 return new StudentAccount(rows.getString("student_id"), rows.getString("student_name"),
-                        rows.getString("password").replaceFirst("^plain:", ""));
+                        rows.getString("password"));
             }
         } catch (SQLException e) {
             throw new IllegalStateException("学生账号查询失败");
         }
     }
 
-    public String legacyDigest(String password, String hash) {
-        try (Connection connection = Database.open();
-             PreparedStatement query = connection.prepareStatement("SELECT public.crypt(?, ?)")) {
-            query.setString(1, password);
-            query.setString(2, "$2a$" + hash.substring(4));
-            try (ResultSet rows = query.executeQuery()) {
-                rows.next();
-                String digest = rows.getString(1);
-                return hash.substring(0, 4) + digest.substring(4);
-            }
-        } catch (SQLException e) {
-            throw new IllegalStateException("旧账号密码校验失败");
-        }
-    }
-
     public List<Course> findAllCourses() {
         String sql = """
-                SELECT c.id AS course_id,c.name AS course_name,COALESCE(t.name,'未分配教师') AS teacher_name,COALESCE(c.credits,0) AS credits,c.capacity,
-                       c.capacity-c.reserved-(SELECT count(*) FROM xuanke_servlet.enrollments e
-                         WHERE e.course_id=c.id AND e.status='CONFIRMED') AS remaining
-                FROM xuanke_servlet.courses c LEFT JOIN xuanke_servlet.users t ON t.id=c.teacher_id
-                ORDER BY c.id COLLATE "C"
+                SELECT course_id, course_name, teacher_name, credits, capacity, remaining
+                FROM course_lab.courses ORDER BY course_id
                 """;
-        try (Connection connection = Database.open();
+        try (Connection connection = connect();
              PreparedStatement query = connection.prepareStatement(sql);
              ResultSet rows = query.executeQuery()) {
             List<Course> courses = new ArrayList<>();

@@ -1,31 +1,41 @@
-# 数据库配置
+# 实验数据库
 
-使用独立运行的 PostgreSQL 16（本机实验实例为 16.15），编码 UTF-8。驱动为 `org.postgresql:postgresql:42.7.11`。PostgreSQL 自带的 pgcrypto 扩展用于兼容原系统的 BCrypt 账号，应用端仅使用 JDBC 驱动。
+已验证 PostgreSQL 16.15、UTF-8 数据库和 JDBC 驱动 `org.postgresql:postgresql:42.7.11`。数据库运行在独立进程中。下面的命令在项目根目录执行，示例端口为 5432。数据库管理员仅用于初始化，Tomcat 使用只读账号 `course_app`。
 
-1. 安装并启动 PostgreSQL 16。macOS 可执行 `brew install postgresql@16` 和 `brew services start postgresql@16`。以下命令从项目根目录，以本机数据库管理员身份运行。
-2. 创建应用角色和专用库，首次设置的数据库密码与应用登录密码分开。
+## 1. 启动 PostgreSQL 16
+
+macOS 使用 Homebrew 可执行以下命令。其他系统可使用 PostgreSQL 16 安装程序或系统包，启动服务后使用相同的 SQL。
+
+```sh
+brew install postgresql@16
+brew services start postgresql@16
+export PATH="$(brew --prefix postgresql@16)/bin:$PATH"
+pg_isready -h 127.0.0.1 -p 5432
+```
+
+## 2. 建库并导入
+
+以本机数据库管理员身份执行。示例中的工具使用当前系统用户名连接本地数据库。如管理员为其他用户，请在这些命令中加上 `-U 管理员名`。创建角色时交互设置单独的数据库密码。
 
 ```sh
 createuser --pwprompt course_app
 createdb --template=template0 --encoding=UTF8 course_system
 psql -X -v ON_ERROR_STOP=1 -d course_system -f db/init.sql
-psql -X -v ON_ERROR_STOP=1 -d course_system -f scripts/seed-demo-accounts.sql
 psql -X -v ON_ERROR_STOP=1 -d course_system \
-  -c 'GRANT USAGE ON SCHEMA xuanke_servlet TO course_app' \
-  -c 'GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA xuanke_servlet TO course_app' \
-  -c 'GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA xuanke_servlet TO course_app'
+  -c 'GRANT USAGE ON SCHEMA course_lab TO course_app' \
+  -c 'GRANT SELECT ON course_lab.students, course_lab.courses TO course_app'
 ```
 
-初始化在一个事务内建立业务表并插入指定的两个学生和四门课程。重复执行跳过已有主键。应用通过同一套表读取课程、验证账号、选退课和排候补。初始占用数保存于 courses.reserved，实时余位等于容量减去初始占用数和已确认的选课人数。额外演示账号脚本提供 student、teacher 和 admin 等账号。标准验收只需上述四门课。
+角色和数据库只创建一次。在专用实验库中重复执行 `db/init.sql` 会恢复两名学生和四门课程的统一数据。脚本在一个事务内更新这六条记录，保留其他记录。验收应使用从空库初始化的专用数据库。
 
-3. 测试连接，向启动 Tomcat 的终端或 IDEA 运行配置传入连接信息，然后启动或重启服务。
+## 3. 测试连接并配置 Tomcat
 
 ```sh
 psql -h 127.0.0.1 -p 5432 -U course_app -W -d course_system \
-  -c 'SELECT id,name,capacity FROM xuanke_servlet.courses ORDER BY id'
+  -c 'SELECT course_id, remaining FROM course_lab.courses ORDER BY course_id'
 export COURSE_DB_URL='jdbc:postgresql://127.0.0.1:5432/course_system'
 export COURSE_DB_USER='course_app'
-export COURSE_DB_PASSWORD='替换为专用角色密码'
+export COURSE_DB_PASSWORD='替换为创建角色时设置的密码'
 ```
 
-本机验收连接已写入 Git 忽略的 .env 文件，指向 55432/course_system。原业务数据库 5433/xuanke 已做兼容迁移，保留原账号、课程和选课历史。要使用历史数据，可将同一应用的三个连接变量改为原库对应值，重启后显示该库实际的课程与余位。
+查询应显示 CS001、CS002、CS003、CS004，剩余名额依次为 15、8、0、20。在导出变量的同一终端启动 Tomcat。使用 IDEA 时，在 Tomcat 运行配置的 Environment variables 中填写这三个变量，并在 Deployment 中设置上下文为 `/course-system`。修改变量后重启 Tomcat。真实连接配置仅保存在本机。

@@ -19,17 +19,10 @@ public class CourseService {
             return null;
         }
         StudentAccount account = dao.findStudentById(studentId);
-        if (account == null || !matches(password, account.password())) {
+        if (account == null || !password.equals(account.password())) {
             return null;
         }
         return new Student(account.studentId(), account.studentName());
-    }
-
-    private boolean matches(String password, String stored) {
-        if (stored.equals("disabled")) return false;
-        if (stored.startsWith("$2")) return stored.equals(dao.legacyDigest(password, stored));
-        if (stored.contains(":")) return Passwords.matches(password, stored);
-        return stored.equals(password);
     }
 
     public List<Course> getAvailableCourses() {

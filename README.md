@@ -1,8 +1,6 @@
-# java_web实验 · 高校选课系统
+# java_web实验 · 高校选课系统（实验一）
 
-本项目在原完整选课系统上实现实验一 v1.1 契约。根目录构建一个 `course-system.war`，入口为 `/course-system/`。[IDEA 配置与本机入口](docs/IDEA-Tomcat.md)。
-
-验证码、访客待选与合并、课程搜索、选退课、FIFO 候补递补、课表、教师课程与名单、管理员维护都在同一个应用中。学生使用同一个工作台切换“可选课程”“课程广场”“我的选课”和“我的课表”。公开登录接口接受标准表单；网页另外提交猫狗验证码，访客通过单独的“访客进入”按钮建立访客会话。
+学生在 `index.html` 输入学号和密码后进入 `courses.html`。课程页按编号升序展示有余位课程的编号、名称、教师姓名、学分、容量和剩余名额。两个静态页面和两个 Servlet 均部署在同一个 Tomcat 应用中。使用 IntelliJ IDEA 的同学可按[本地部署步骤](docs/IDEA-Tomcat.md)运行。
 
 ## 构建与运行
 
@@ -18,8 +16,6 @@
 | --- | --- | --- |
 | 20260001 | demo123 | 张三 |
 | 20260002 | demo456 | 李四 |
-| teacher | 123456 | 演示教师（发布课程、管理本人课程及名单） |
-| admin | 123456 | 演示管理员（教务及账号管理） |
 
 **手工部署**也可以直接在根目录执行 `mvn clean package`。在 Tomcat 已停止时，把 `target/course-system.war` 放入实例的 `webapps/`。如果曾部署旧版，先移走旧的 `webapps/course-system/` 展开目录，再启动 Tomcat。IDEA 可直接将根目录的 `pom.xml` 作为 Maven 项目打开。
 
@@ -29,10 +25,17 @@
 | --- | --- | --- |
 | View | `src/main/webapp/` | 提交表单，使用相对路径发起 Fetch 请求，显示课程、空状态和错误 |
 | Controller | `src/main/java/edu/course/controller/` | 解析参数，管理容器会话，把 Service 的结果写成 UTF-8 JSON |
-| Service | `src/main/java/edu/course/service/` | 精确比较密码，返回仅含学号和姓名的 Student，筛选可选课程，管理角色权限、冲突及候补递补 |
+| Service | `src/main/java/edu/course/service/` | 精确比较密码，返回仅含学号和姓名的 Student，保留剩余名额大于零的课程 |
 | DAO | `src/main/java/edu/course/dao/` | 用 JDBC 参数化查询 PostgreSQL，映射记录，关闭连接及结果集 |
 
-三个公共 record 位于 `edu.course.model`。DAO 每次查询都读取数据库，包含满员课程。工作台通过同库的业务服务读写选课记录，公开课程接口即时反映选退课产生的余位变化。Servlet 登录成功时更换 Session 并设置 1800 秒不活动超时；登录失败时使原会话失效。浏览器通过 Tomcat 的 `JSESSIONID` Cookie 延续会话。
+三个公共 record 位于 `edu.course.model`。DAO 每次查询都读取数据库，包含满员课程。Servlet 登录成功时更换 Session 并设置 1800 秒不活动超时；登录失败时使原会话失效。浏览器通过 Tomcat 的 `JSESSIONID` Cookie 延续会话。
+
+### 一次登录中的信息传递
+
+1. **View → Controller**　浏览器把学号和密码编码为表单，通过 `POST ./api/login` 提交。
+2. **Controller → Service**　`LoginServlet` 使旧会话失效，检查参数格式和个数，将原始字符串交给 `CourseService.login(studentId, password)`。
+3. **Service → DAO**　Service 调用 `CourseDao.findStudentById(studentId)`。DAO 按学号执行参数化查询，将结果映射为 `StudentAccount` 并返回，查无此人时返回 `null`。
+4. **结果返回浏览器**　Service 精确比对密码。匹配时返回仅含学号和姓名的 `Student`。Controller 创建 Session、写入 `studentId`，返回 200 和学生 JSON。浏览器进入课程页，在查询时自动携带 Cookie。凭据错误时接口返回 401，登录页显示错误并允许重试。
 
 ## HTTP API · v1.1
 
@@ -46,7 +49,7 @@
 
 ## 验收记录
 
-使用独立 PostgreSQL 实验实例、专用应用账号、Tomcat 10.1.62 和 Chrome 验证。以下各组均通过。
+使用从空库初始化的 PostgreSQL 实验数据库、只读应用账号、Tomcat 10.1.62 和 Chrome 验证。以下各组均通过。
 
 | 编号 | 实测结果 |
 | --- | --- |
@@ -54,11 +57,11 @@
 | T06–T08 | 无 Cookie 返回 401。登录后只返回 CS001、CS002、CS004，逐字段核对了六列的值、类型与顺序。 |
 | T09–T11 | 浏览器刷新保留登录状态，清除 Cookie 后跳转登录并提示。已登录后再次提交错误密码，原会话访问课程返回 401。 |
 | T12 | 单独调用 DAO 取得四门课，Service 过滤后为三门，Student 仅有学号和姓名。 |
-| T13 | 从源码执行 Maven clean package 完成构建，并用指定的 Tomcat 部署验证。 |
-| T14 | 将 CS003 的初始占用数从 40 改为 39，使余位从 0 改为 1，再把初始占用数恢复为 40，同一会话立即看到课程出现和消失。全部课程余位为 0 时，API 返回空数组，浏览器显示“暂无可选课程”。 |
-| T15 | 临时禁止连接专用测试数据库后，已认证的课程查询和登录均返回 500。原登录在失败后失效。恢复数据库连接后，登录和查询恢复正常。 |
+| T13 | 从源码执行 Maven clean package 构建 WAR，并用指定的 Tomcat 部署验证。 |
+| T14 | 将 CS003 的余位从 0 改为 1，再改回 0，同一会话立即看到课程出现和消失。全部课程余位为 0 时，API 返回空数组，浏览器显示“暂无可选课程”。 |
+| T15 | 临时禁止连接本次专用测试数据库后，已认证的课程查询和登录均返回 500。原登录在失败后失效。恢复数据库连接后，登录和查询恢复正常。 |
 
-标准实验库保留四门初始课程。完整选课、候补和角色回归使用独立测试库，脚本见 `scripts/regression/`。指南第 6.1 节将业务限定为数据库查询。标准登录及可选课程查询符合公共契约；保留的验证码、选退课、候补和教务管理涉及数据库写入，超出该只读范围。可在正常启动的实例上执行 `python3 scripts/verify-api.py` 重跑只读接口检查，或传入其他实例的完整上下文地址。浏览器运行截图见[登录页](docs/login.png)和[课程页](docs/courses.png)。
+测试结束后已恢复统一数据。当前验收范围内未发现已知功能问题。可在正常启动的实例上执行 `python3 scripts/verify-api.py` 重跑只读接口检查，或传入其他实例的完整上下文地址。浏览器运行截图见[登录页](docs/login.png)和[课程页](docs/courses.png)。
 
 ## 四个独立源码包
 

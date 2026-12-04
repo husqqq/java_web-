@@ -1,0 +1,31 @@
+:root {
+  color-scheme: light;
+  font: 16px/1.6 "Source Sans 3", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: #172f30;
+  background: #f6f7f2;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+header { padding: 1.1rem max(6vw, 1.25rem); background: #173d3a; color: #fff; }
+.brand { font-size: 1.1rem; font-weight: 650; letter-spacing: .08em; }
+main { margin: clamp(3rem, 10vh, 7rem) auto; width: calc(100% - 2.5rem); }
+.login { max-width: 27rem; }
+.catalog { max-width: 65rem; }
+h1 { font-size: clamp(2rem, 4vw, 2.8rem); line-height: 1.25; margin: 0; }
+.intro { color: #506864; margin: .75rem 0 2rem; }
+form { display: grid; gap: .55rem; }
+label { font-weight: 650; }
+input, button { font: inherit; border-radius: .35rem; }
+input { width: 100%; padding: .68rem .85rem; border: 1px solid #91a69e; margin-bottom: .75rem; }
+button { background: #226355; color: #fff; border: 0; padding: .72rem 1.25rem; cursor: pointer; font-weight: 650; }
+button:hover { background: #194d42; }
+button:disabled { opacity: .65; cursor: wait; }
+:focus-visible { outline: 3px solid #b67129; outline-offset: 3px; }
+#status { color: #654724; }
+#results { overflow-x: auto; background: #fff; border: 1px solid #cad6ce; border-radius: .45rem; }
+table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+th, td { padding: .95rem 1.15rem; text-align: left; }
+th { background: #e6eee7; color: #35544b; font-size: .9rem; }
+tbody tr + tr td { border-top: 1px solid #e0e8e1; }
+td:first-child { font-variant-numeric: tabular-nums; color: #52645e; }
+td:last-child { color: #19614b; font-weight: 700; }

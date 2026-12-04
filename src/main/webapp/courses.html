@@ -1,14 +1,28 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>选课系统 · 工作台</title>
-<link rel="stylesheet" href="./css/courses.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>可选课程 · 高校选课系统</title>
+  <link rel="stylesheet" href="./css/app.css">
+  <script src="./js/courses.js" defer></script>
 </head>
 <body>
-<aside class="sidebar"><div class="brand"><div class="logo">选</div>选课系统</div><div class="nav-label">工作空间</div><nav id="nav"></nav><div class="side-bottom">新学期，每一次选择都有意义。<br>校园教学服务平台</div></aside>
-<header class="topbar"><div class="breadcrumb">工作空间 &nbsp;/&nbsp; <b id="crumb">加载中</b></div><div class="identity"><div class="avatar" id="avatar"></div><div><b id="realName"></b><small id="roleName"></small></div><button class="small" data-action="login" hidden>登录并合并</button><button class="small" data-action="logout">退出登录</button></div></header>
-<main id="content"><div class="empty">正在连接教学服务…</div></main>
-<dialog id="modal"><div class="modal-head"><h2 id="modalTitle"></h2><button type="button" class="small" data-action="close">关闭</button></div><div class="modal-body" id="modalBody"></div></dialog><div id="toast" class="toast" role="status" hidden></div>
-<script src="./js/courses.js" defer></script>
-</body></html>
+  <header><div class="brand">高校选课系统</div></header>
+  <main class="catalog">
+    <h1>可选课程</h1>
+    <p class="intro">当前仍有剩余名额的课程，按课程编号排列。</p>
+    <p id="status" role="status" aria-live="polite">正在查询课程…</p>
+    <div id="results" tabindex="0" role="region" aria-label="可选课程列表" hidden>
+      <table>
+        <thead><tr>
+          <th scope="col">课程编号</th><th scope="col">课程名称</th><th scope="col">教师姓名</th>
+          <th scope="col">学分</th><th scope="col">课程容量</th><th scope="col">剩余名额</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <button id="retry" type="button" hidden>重新查询</button>
+  </main>
+</body>
+</html>

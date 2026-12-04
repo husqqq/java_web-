@@ -3,9 +3,6 @@ package edu.course.controller;
 import edu.course.dao.CourseDao;
 import edu.course.model.Student;
 import edu.course.service.CourseService;
-import edu.course.service.EnrollmentService;
-import edu.course.service.RequestProblem;
-import java.util.LinkedHashSet;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
@@ -17,12 +14,10 @@ import java.io.IOException;
 public class LoginServlet extends HttpServlet {
     private final CourseService service = new CourseService(new CourseDao());
 
-    private final EnrollmentService enrollment = new EnrollmentService();
-
     @Override
     protected void doPost(HttpServletRequest request, HttpServletResponse response) throws IOException {
         try {
-            Sessions.clear(request);
+            invalidateSession(request);
             request.setCharacterEncoding("UTF-8");
             String type = request.getContentType();
             if (request.getQueryString() != null || type == null
@@ -36,30 +31,17 @@ public class LoginServlet extends HttpServlet {
                 invalidParameters(response);
                 return;
             }
-            if (request.getParameter("captchaId") != null || request.getParameter("captchaAnswer") != null) {
-                try {
-                    BrowserLogin.challenge(request,response);
-                } catch (RequestProblem e) {
-                    ApiResponse.send(response,400,"INVALID_PARAMETER",e.getMessage(),"null");
-                    return;
-                }
-            }
             Student student = service.login(studentId, password);
             if (student == null) {
                 ApiResponse.send(response, 401, "INVALID_CREDENTIALS", "学号或密码错误", "null");
                 return;
             }
-            var pending=BrowserLogin.guestIds(request);
-            var merged=enrollment.merge(student.studentId(),pending);
             HttpSession session = request.getSession(true);
-            Sessions.bind(session,student.studentId());
-            if (!merged.isEmpty()) {
-                session.setAttribute("mergeResults",merged);
-                BrowserLogin.writeGuestCookie(request,response,new LinkedHashSet<>());
-            }
+            session.setMaxInactiveInterval(1800);
+            session.setAttribute("studentId", student.studentId());
             ApiResponse.send(response, 200, "SUCCESS", "登录成功", ApiResponse.student(student));
         } catch (RuntimeException e) {
-            Sessions.clear(request);
+            invalidateSession(request);
             log("登录处理失败 (" + e.getClass().getSimpleName() + ")");
             ApiResponse.internalError(response);
         }
@@ -74,4 +56,10 @@ public class LoginServlet extends HttpServlet {
         ApiResponse.send(response, 400, "INVALID_PARAMETER", "学号和密码参数无效", "null");
     }
 
+    private static void invalidateSession(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        if (session != null) {
+            session.invalidate();
+        }
+    }
 }
